@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeLedger — Household Budget for the Wijaya Family</title>
+<meta name="description" content="HomeLedger keeps one household's money in one place: income, spending, monthly budgets, savings goals and reports — all offline, all in the browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span class="brand-name">HomeLedger</span>
+      <span class="brand-sub">Wijaya Household</span>
+    </a>
+    <nav class="mainnav" aria-label="Sections">
+      <a href="#/" data-nav="dashboard">Dashboard</a>
+      <a href="#/transactions" data-nav="transactions">Transactions</a>
+      <a href="#/budgets" data-nav="budgets">Budgets</a>
+      <a href="#/goals" data-nav="goals">Savings Goals</a>
+      <a href="#/reports" data-nav="reports">Reports</a>
+    </nav>
+    <div class="month-picker">
+      <label for="monthSelect">Month</label>
+      <select id="monthSelect" aria-label="Month"></select>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view" id="view-dashboard">
+    <div class="page-head">
+      <div>
+        <h1>November at a glance</h1>
+        <p class="lede">Every rupiah of the Wijaya household, tracked to the last cent — income in, spending out, and what is left for the goals that matter.</p>
+      </div>
+      <button class="btn primary" id="quickAddBtn" type="button">+ Add transaction</button>
+      <button class="btn" id="exportBtn" type="button">Export CSV</button>
+    </div>
+
+    <div class="cards" id="summaryCards"></div>
+
+    <div class="tip-strip" id="tipStrip" role="note"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Spending by category</h2>
+        <p class="hint">Where November's money went, biggest first.</p>
+        <canvas id="catChart" width="640" height="300" role="img" aria-label="Bar chart of spending by category"></canvas>
+        <ul class="legend" id="catLegend"></ul>
+      </div>
+      <div class="panel">
+        <h2>Budget health</h2>
+        <p class="hint">Monthly limits vs. actual spending, live.</p>
+        <div id="budgetHealth"></div>
+        <p class="panel-foot"><a href="#/budgets">Manage all budgets →</a></p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Recent transactions</h2>
+        <p class="hint">The last eight movements on the household account.</p>
+        <table class="tx-table">
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th></tr></thead>
+          <tbody id="recentTx"></tbody>
+        </table>
+        <p class="panel-foot"><a href="#/transactions">See all transactions →</a></p>
+      </div>
+      <div class="panel">
+        <h2>Savings goals</h2>
+        <p class="hint">Three things the family is saving for.</p>
+        <div id="goalPreview"></div>
+        <p class="panel-foot"><a href="#/goals">Open savings goals →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRANSACTIONS ============ -->
+  <section class="view" id="view-transactions" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Transactions</h1>
+        <p class="lede">Every movement in and out. Add one, filter the list, or remove a mistake — the totals update everywhere at once.</p>
+      </div>
+    </div>
+    <form class="panel form-panel" id="txForm">
+      <h2>Add a transaction</h2>
+      <div class="form-grid">
+        <label>Description <input id="txDesc" type="text" required maxlength="80" placeholder="e.g. Weekly groceries"></label>
+        <label>Category
+          <select id="txCat"></select>
+        </label>
+        <label>Amount ($) <input id="txAmount" type="number" required min="0.01" step="0.01" placeholder="0.00"></label>
+        <label>Date <input id="txDate" type="date" required></label>
+        <fieldset class="type-field">
+          <legend>Type</legend>
+          <label class="radio"><input type="radio" name="txType" value="expense" checked> Expense</label>
+          <label class="radio"><input type="radio" name="txType" value="income"> Income</label>
+        </fieldset>
+        <button class="btn primary" type="submit">Add transaction</button>
+      </div>
+      <p class="form-msg" id="txMsg" role="status"></p>
+    </form>
+    <div class="panel">
+      <div class="filter-row">
+        <h2>All transactions</h2>
+        <label>Filter by category
+          <select id="txFilter"><option value="">All categories</option></select>
+        </label>
+        <label>Search <input id="txSearch" type="search" placeholder="Search description…"></label>
+      </div>
+      <table class="tx-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody id="txTable"></tbody>
+      </table>
+      <p class="hint" id="txCount"></p>
+    </div>
+  </section>
+
+  <!-- ============ BUDGETS ============ -->
+  <section class="view" id="view-budgets" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Monthly budgets</h1>
+        <p class="lede">A limit for every part of household life. Spending is counted against the month you are viewing; raise or lower a limit any time.</p>
+      </div>
+    </div>
+    <div class="cards" id="budgetTotals"></div>
+    <div class="budget-grid" id="budgetGrid"></div>
+    <form class="panel form-panel" id="budgetForm">
+      <h2>Add a budget category</h2>
+      <div class="form-grid">
+        <label>Category name <input id="newCatName" type="text" required maxlength="30" placeholder="e.g. Pets"></label>
+        <label>Monthly limit ($) <input id="newCatLimit" type="number" required min="1" step="1" placeholder="100"></label>
+        <button class="btn primary" type="submit">Add category</button>
+      </div>
+      <p class="form-msg" id="budgetMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- ============ GOALS ============ -->
+  <section class="view" id="view-goals" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Savings goals</h1>
+        <p class="lede">Money with a job. Each goal shows how far along it is and what is left to save — add to a goal whenever there is spare cash.</p>
+      </div>
+    </div>
+    <div class="goal-grid" id="goalGrid"></div>
+    <form class="panel form-panel" id="goalForm">
+      <h2>Start a new goal</h2>
+      <div class="form-grid">
+        <label>Goal name <input id="goalName" type="text" required maxlength="40" placeholder="e.g. New washing machine"></label>
+        <label>Target ($) <input id="goalTarget" type="number" required min="1" step="1" placeholder="500"></label>
+        <label>Target date <input id="goalDate" type="date"></label>
+        <button class="btn primary" type="submit">Create goal</button>
+      </div>
+      <p class="form-msg" id="goalMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section class="view" id="view-reports" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Reports</h1>
+        <p class="lede">Six months of household money, side by side — income against spending, and the categories that keep growing.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Income vs. spending — last 6 months</h2>
+      <canvas id="trendChart" width="900" height="320" role="img" aria-label="Grouped bar chart of income versus spending for the last six months"></canvas>
+      <ul class="legend"><li><span class="swatch inc"></span>Income</li><li><span class="swatch exp"></span>Spending</li></ul>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Biggest categories this month</h2>
+        <ol class="ranked" id="topCats"></ol>
+      </div>
+      <div class="panel">
+        <h2>Household insights</h2>
+        <ul class="insights" id="insights"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><strong>HomeLedger</strong> — a household budget site for the Wijaya family. All data is stored only in this browser (localStorage); nothing leaves the device and the site makes no network requests.</p>
+    <p class="fine">Demo figures are the Wijaya household's own November books. Built as an original entry for the make.fun “Make the best household budget site” bounty.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
